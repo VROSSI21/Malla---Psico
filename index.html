@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Malla Curricular - Psicología UBA</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f0f4f8;
+      margin: 0;
+      padding: 20px;
+      color: #2c3e50;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      font-weight: 600;
+      color: #2c3e50;
+    }
+
+    .search {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    input {
+      width: 60%;
+      max-width: 400px;
+      padding: 10px;
+      font-size: 1em;
+      border: 1px solid #ccd6dd;
+      border-radius: 8px;
+      outline: none;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    .cycle {
+      margin-bottom: 40px;
+    }
+
+    .cycle h2 {
+      font-size: 1.3em;
+      border-left: 4px solid #3498db;
+      padding-left: 10px;
+      color: #2980b9;
+      margin-bottom: 10px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 15px;
+    }
+
+    .card {
+      background-color: #ffffff;
+      padding: 14px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      transition: all 0.2s ease;
+      position: relative;
+      cursor: pointer;
+      border-left: 6px solid #7f8c8d;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+    }
+
+    .card .code {
+      font-size: 0.9em;
+      color: #7f8c8d;
+      margin-bottom: 4px;
+    }
+
+    .card.locked {
+      background-color: #ecf0f1;
+      color: #999;
+      cursor: not-allowed;
+    }
+
+    .card.locked::before {
+      content: "🔒";
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 1em;
+    }
+
+    .card.done {
+      border-left-color: #2ecc71;
+      background-color: #eafaf1;
+    }
+
+    .tooltip {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      background-color: #34495e;
+      color: #fff;
+      padding: 4px 8px;
+      font-size: 0.75em;
+      border-radius: 5px;
+      white-space: nowrap;
+      display: none;
+      z-index: 5;
+    }
+
+    .card.locked:hover .tooltip {
+      display: block;
+    }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 20;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background-color: rgba(0,0,0,0.4);
+    }
+
+    .modal-content {
+      background-color: #fff;
+      margin: 8% auto;
+      padding: 20px;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 500px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      position: relative;
+    }
+
+    .modal-content h2 {
+      margin-top: 0;
+    }
+
+    .close {
+      position: absolute;
+      top: 12px;
+      right: 18px;
+      font-size: 1.5em;
+      cursor: pointer;
+      color: #aaa;
+    }
+
+    .close:hover {
+      color: #333;
+    }
+
+    button.approve {
+      background-color: #27ae60;
+      color: white;
+      border: none;
+      padding: 10px 14px;
+      font-size: 1em;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 15px;
+    }
+
+    button.approve:hover {
+      background-color: #219150;
+    }
+  </style>
+</head>
+<body>
+  <h1>Malla Curricular - Psicología UBA</h1>
+  <div class="search">
+    <input id="search" type="text" placeholder="Buscar materia...">
+  </div>
+  <div id="container"></div>
+
+  <!-- Modal -->
+  <div id="modal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeModal()">&times;</span>
+      <h2 id="mtitle"></h2>
+      <p><strong>Código:</strong> <span id="mcode"></span></p>
+      <p><strong>Ciclo:</strong> <span id="mcycle"></span></p>
+      <p><strong>Descripción:</strong> <span id="mdesc"></span></p>
+      <p><strong>Requisitos:</strong> <span id="mreq"></span></p>
+      <button id="btnApprove" class="approve">Marcar como aprobada</button>
+    </div>
+  </div>
+
+  <script>
+    const subjects = [
+      {code:'CBC01',name:'Introducción al Pensamiento Científico',cycle:'CBC',req:[]},
+      {code:'CBC02',name:'Biología',cycle:'CBC',req:[]},
+      {code:'CBC03',name:'Matemática',cycle:'CBC',req:[]},
+      {code:'CBC04',name:'ICSE',cycle:'CBC',req:[]},
+      {code:'CBC05',name:'Semiología',cycle:'CBC',req:[]},
+      {code:'CBC06',name:'Psicología',cycle:'CBC',req:[]},
+      {code:'PSI-HIST',name:'Historia de la Psicología',cycle:'CFG',req:['CBC06']},
+      {code:'PSI-SOC',name:'Psicología Social',cycle:'CFG',req:['CBC06']},
+      {code:'PSI-PSIPATO',name:'Psicopatología',cycle:'CFG',req:['CBC06']},
+      {code:'PSI-EXP1',name:'Exploración y Diagnóstico I',cycle:'CFG',req:['CBC06']},
+      {code:'PSI-EXP2',name:'Exploración y Diagnóstico II',cycle:'CFG',req:['PSI-EXP1']},
+      {code:'PSI-GRAL',name:'Psicología General',cycle:'CFG',req:['CBC06']},
+      {code:'PSI-NEURO',name:'Neurofisiología',cycle:'CFG',req:['CBC06']},
+      {code:'PSI-PSEO',name:'Psicoanálisis: Freud',cycle:'CFG',req:['CBC06']},
+      {code:'PSI-EVOLN',name:'Evolutiva: Niñez',cycle:'CFG',req:['CBC06']},
+      {code:'PSI-EVOLA',name:'Evolutiva: Adolescencia',cycle:'CFG',req:['PSI-EVOLN']},
+      {code:'PSI-ESTAD',name:'Estadística',cycle:'CFG',req:['CBC03']},
+      {code:'PSI-METOD',name:'Metodología de la Investigación',cycle:'CFG',req:['PSI-ESTAD']},
+      {code:'PSI-GRUP',name:'Teoría y Técnica de Grupos',cycle:'CFG',req:['PSI-SOC']},
+      {code:'PSI-SALUD',name:'Salud Pública y Mental',cycle:'CFG',req:['CBC06']},
+      {code:'PSI-INST',name:'Psicología Institucional',cycle:'CFP',req:['PSI-GRAL','PSI-PSIPATO']},
+      {code:'PSI-TRABAJO',name:'Psicología del Trabajo',cycle:'CFP',req:['PSI-GRAL','PSI-GRUP']},
+      {code:'PSI-EDU',name:'Psicología Educacional',cycle:'CFP',req:['PSI-GRAL']},
+      {code:'PSI-JURI',name:'Psicología Jurídica',cycle:'CFP',req:['PSI-GRAL']},
+      {code:'PSI-ETIC',name:'Psicología, Ética y DDHH',cycle:'CFP',req:['PSI-GRAL']},
+      {code:'PSI-CLIN-ADU',name:'Clínica Psicológica – Adultos',cycle:'CFP',req:['PSI-PSIPATO','PSI-GRAL']},
+    ];
+
+    let done = JSON.parse(localStorage.getItem('psicouba_done') || '{}');
+
+    function isUnlocked(s) {
+      return s.req.every(r => done[r]);
+    }
+
+    function render() {
+      const cont = document.getElementById('container');
+      cont.innerHTML = '';
+      ['CBC','CFG','CFP'].forEach(cycle => {
+        const sec = document.createElement('div');
+        sec.className = 'cycle';
+        sec.innerHTML = `<h2>${cycle}</h2><div class="grid"></div>`;
+        subjects.filter(s => s.cycle === cycle).forEach(s => {
+          const card = document.createElement('div');
+          const unlocked = isUnlocked(s);
+          card.className = 'card' + (done[s.code] ? ' done' : (!unlocked ? ' locked' : ''));
+          card.setAttribute('data-code', s.code);
+          card.innerHTML = `<div class="code">${s.code}</div><div>${s.name}</div>`;
+          if (!done[s.code] && !unlocked) {
+            const tooltip = document.createElement('div');
+            tooltip.className = 'tooltip';
+            tooltip.textContent = 'Requiere: ' + s.req.join(', ');
+            card.appendChild(tooltip);
+          }
+          card.onclick = () => {
+            if (!unlocked || done[s.code]) return;
+            openModal(s);
+          };
+          sec.querySelector('.grid').appendChild(card);
+        });
+        cont.appendChild(sec);
+      });
+    }
+
+    function openModal(subject) {
+      document.getElementById('mtitle').textContent = subject.name;
+      document.getElementById('mcode').textContent = subject.code;
+      document.getElementById('mcycle').textContent = subject.cycle;
+      document.getElementById('mdesc').textContent = '—';
+      document.getElementById('mreq').textContent = subject.req.length ? subject.req.join(', ') : 'Ninguna';
+      const btn = document.getElementById('btnApprove');
+      btn.style.display = done[subject.code] ? 'none' : 'inline-block';
+      btn.onclick = () => {
+        done[subject.code] = true;
+        localStorage.setItem('psicouba_done', JSON.stringify(done));
+        closeModal();
+        render();
+      };
+      document.getElementById('modal').style.display = 'block';
+    }
+
+    function closeModal() {
+      document.getElementById('modal').style.display = 'none';
+    }
+
+    window.onclick = e => {
+      if (e.target.id === 'modal') closeModal();
+    };
+
+    document.getElementById('search').addEventListener('input', e => {
+      const q = e.target.value.toLowerCase();
+      document.querySelectorAll('.card').forEach(card => {
+        const txt = card.textContent.toLowerCase();
+        card.style.display = txt.includes(q) ? 'block' : 'none';
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
